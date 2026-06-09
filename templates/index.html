@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PneumoScan — Lung Health Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root { --speed: 0.35s; }
+
+        [data-theme="dark"] {
+            --bg:          #12151c;
+            --bg-2:        #181c26;
+            --bg-3:        #1e2333;
+            --bg-4:        #252a3a;
+            --border:      rgba(120,160,220,0.13);
+            --border-2:    rgba(120,160,220,0.25);
+            --accent:      #60a5fa;
+            --accent-soft: rgba(96,165,250,0.12);
+            --accent-2:    #93c5fd;
+            --success:     #4ade80;
+            --danger:      #fb7185;
+            --text-1:      #e4eaf5;
+            --text-2:      #8da0bb;
+            --text-3:      #4d607a;
+            --card-shadow: 0 2px 24px rgba(0,0,0,0.4);
+            --sidebar-bg:  #12151c;
+        }
+
+        [data-theme="light"] {
+            --bg:          #f7f9fc;
+            --bg-2:        #eef2f8;
+            --bg-3:        #ffffff;
+            --bg-4:        #e8edf6;
+            --border:      rgba(80,120,200,0.13);
+            --border-2:    rgba(80,120,200,0.28);
+            --accent:      #2563eb;
+            --accent-soft: rgba(37,99,235,0.09);
+            --accent-2:    #3b82f6;
+            --success:     #16a34a;
+            --danger:      #dc2626;
+            --text-1:      #111827;
+            --text-2:      #4b6080;
+            --text-3:      #9ab0cc;
+            --card-shadow: 0 2px 24px rgba(40,60,120,0.08);
+            --sidebar-bg:  #ffffff;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg);
+            color: var(--text-1);
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background var(--speed), color var(--speed);
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -20%; right: -10%;
+            width: 55vw; height: 55vw;
+            background: radial-gradient(circle, rgba(96,165,250,0.05) 0%, transparent 70%);
+            pointer-events: none; z-index: 0;
+        }
+
+        /* ── TOPBAR ── */
+        .topbar {
+            position: fixed; top: 0; left: 0; right: 0;
+            height: 62px;
+            background: var(--bg);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center;
+            padding: 0 24px; gap: 14px;
+            z-index: 100;
+            transition: background var(--speed);
+        }
+
+        .menu-btn {
+            background: none;
+            border: 1px solid var(--border-2);
+            color: var(--text-2);
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; transition: all 0.2s; flex-shrink: 0;
+        }
+        .menu-btn:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+        .topbar-logo {
+            font-family: 'Lora', serif;
+            font-weight: 600; font-size: 1.15rem;
+            color: var(--text-1); letter-spacing: -0.01em;
+        }
+        .topbar-logo span { color: var(--accent); }
+
+        .topbar-spacer { flex: 1; }
+
+        .online-pill {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 0.75rem; color: var(--text-3);
+            background: var(--bg-2); border: 1px solid var(--border);
+            padding: 4px 12px; border-radius: 50px;
+        }
+        .online-dot {
+            width: 6px; height: 6px;
+            background: var(--success); border-radius: 50%;
+            animation: blink 2.5s ease infinite;
+        }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        .theme-row { display: flex; align-items: center; gap: 8px; }
+        .theme-lbl { font-size: 0.75rem; color: var(--text-3); }
+
+        .tog {
+            width: 42px; height: 22px;
+            background: var(--bg-4); border: 1px solid var(--border-2);
+            border-radius: 50px; cursor: pointer;
+            position: relative; transition: background 0.3s; flex-shrink: 0;
+        }
+        .tog.on { background: var(--accent); border-color: var(--accent); }
+        .tog-thumb {
+            position: absolute; top: 2px; left: 2px;
+            width: 16px; height: 16px;
+            background: white; border-radius: 50%;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+            transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+        }
+        .tog.on .tog-thumb { transform: translateX(20px); }
+
+        .btn-login-top {
+            background: var(--accent); border: none;
+            border-radius: 10px; padding: 9px 18px;
+            color: white; font-family: 'Nunito', sans-serif;
+            font-weight: 700; font-size: 0.82rem;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-login-top:hover { opacity: 0.88; transform: translateY(-1px); }
+
+        /* ── SIDEBAR ── */
+        .sb-trigger {
+            position: fixed; top: 0; left: 0;
+            width: 16px; height: 100vh; z-index: 200;
+        }
+
+        .sidebar {
+            position: fixed; top: 0; left: -290px;
+            width: 272px; height: 100vh;
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border);
+            z-index: 300;
+            display: flex; flex-direction: column;
+            transition: left 0.34s cubic-bezier(.4,0,.2,1), box-shadow 0.34s;
+            overflow: hidden;
+        }
+        .sidebar.open { left: 0; box-shadow: 6px 0 40px rgba(0,0,0,0.28); }
+
+        .sb-head {
+            padding: 26px 22px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 10px;
+        }
+        .sb-logo-icon {
+            width: 34px; height: 34px;
+            background: var(--accent); border-radius: 9px;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .sb-logo-icon svg { width: 17px; height: 17px; fill: white; }
+        .sb-logo-text { font-family: 'Lora', serif; font-weight: 600; font-size: 1.05rem; color: var(--text-1); }
+        .sb-logo-text span { color: var(--accent); }
+        .sb-close {
+            margin-left: auto; background: none; border: none;
+            color: var(--text-3); cursor: pointer;
+            padding: 5px; border-radius: 6px; display: flex; transition: color 0.2s;
+        }
+        .sb-close:hover { color: var(--text-1); }
+
+        .sb-nav { padding: 16px 12px; flex: 1; overflow-y: auto; }
+        .sb-sec {
+            font-size: 0.62rem; font-weight: 700;
+            letter-spacing: 0.12em; text-transform: uppercase;
+            color: var(--text-3); padding: 0 10px;
+            margin: 18px 0 6px;
+        }
+        .sb-sec:first-child { margin-top: 0; }
+
+        .nav-link {
+            display: flex; align-items: center; gap: 11px;
+            padding: 10px 12px; border-radius: 10px;
+            color: var(--text-2); font-size: 0.88rem;
+            font-weight: 500; cursor: pointer;
+            transition: all 0.18s;
+            border: 1px solid transparent;
+            margin-bottom: 1px; text-decoration: none;
+        }
+        .nav-link svg { width: 17px; height: 17px; flex-shrink: 0; opacity: 0.75; }
+        .nav-link:hover, .nav-link.active {
+            background: var(--accent-soft); color: var(--accent); border-color: var(--border-2);
+        }
+        .nav-badge {
+            margin-left: auto; background: var(--accent); color: white;
+            font-size: 0.6rem; font-weight: 700;
+            padding: 1px 7px; border-radius: 20px;
+        }
+
+        .sb-foot { padding: 14px 12px; border-top: 1px solid var(--border); }
+
+        /* ── OVERLAY ── */
+        .overlay {
+            position: fixed; inset: 0;
+            background: rgba(10,12,18,0.55);
+            backdrop-filter: blur(3px);
+            z-index: 250; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .overlay.show { opacity: 1; pointer-events: all; }
+
+        /* ── MAIN ── */
+        .main {
+            position: relative; z-index: 1;
+            max-width: 860px; margin: 0 auto;
+            padding: 86px 24px 64px;
+        }
+
+        .page { display: none; animation: fadeIn 0.4s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+        /* ── HOME PAGE ── */
+        .about-hero { text-align: center; padding: 48px 0 52px; }
+        .about-tag {
+            display: inline-flex; align-items: center; gap: 7px;
+            font-size: 0.72rem; font-weight: 700;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            color: var(--accent); background: var(--accent-soft);
+            border: 1px solid var(--border-2);
+            padding: 4px 14px; border-radius: 50px; margin-bottom: 20px;
+        }
+        .about-tag::before { content:''; width:5px; height:5px; background:var(--accent); border-radius:50%; }
+        .about-title {
+            font-family: 'Lora', serif;
+            font-size: clamp(1.9rem, 4.5vw, 2.9rem);
+            font-weight: 600; line-height: 1.18;
+            color: var(--text-1); margin-bottom: 18px;
+        }
+        .about-title em { font-style: italic; color: var(--accent); }
+        .about-intro {
+            font-size: 1rem; color: var(--text-2);
+            font-weight: 400; line-height: 1.75;
+            max-width: 560px; margin: 0 auto 32px;
+        }
+        .btn-cta {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--accent); color: white;
+            font-family: 'Nunito', sans-serif; font-weight: 700;
+            font-size: 0.9rem; padding: 13px 26px;
+            border-radius: 12px; border: none; cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 16px rgba(96,165,250,0.25);
+            text-decoration: none;
+        }
+        .btn-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(96,165,250,0.35); }
+
+        .about-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 16px; margin-bottom: 36px;
+        }
+        .info-card {
+            background: var(--bg-3); border: 1px solid var(--border);
+            border-radius: 18px; padding: 26px 24px;
+            transition: border-color 0.2s, box-shadow 0.2s, background var(--speed);
+            box-shadow: var(--card-shadow);
+        }
+        .info-card:hover { border-color: var(--border-2); }
+        .info-icon { font-size: 1.7rem; margin-bottom: 14px; display: block; }
+        .info-title { font-family: 'Lora', serif; font-size: 1rem; font-weight: 600; color: var(--text-1); margin-bottom: 8px; }
+        .info-text { font-size: 0.85rem; color: var(--text-2); line-height: 1.7; }
+
+        .section-title { font-family: 'Lora', serif; font-size: 1.4rem; font-weight: 600; color: var(--text-1); margin-bottom: 6px; }
+        .section-sub { font-size: 0.88rem; color: var(--text-2); margin-bottom: 24px; line-height: 1.6; }
+
+        .symptom-list {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 10px; margin-bottom: 36px;
+        }
+        .symptom-row {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--bg-3); border: 1px solid var(--border);
+            border-radius: 12px; padding: 13px 16px;
+            font-size: 0.87rem; color: var(--text-2);
+            font-weight: 500; transition: background var(--speed);
+        }
+        .symptom-row span:first-child { font-size: 1.1rem; }
+
+        .stat-strip {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 14px; margin-bottom: 36px;
+        }
+        .stat-box {
+            background: var(--bg-3); border: 1px solid var(--border);
+            border-radius: 16px; padding: 22px 20px;
+            text-align: center;
+            transition: background var(--speed); box-shadow: var(--card-shadow);
+        }
+        .stat-num { font-family: 'Lora', serif; font-size: 2rem; font-weight: 600; color: var(--accent); }
+        .stat-lbl { font-size: 0.78rem; color: var(--text-2); margin-top: 4px; line-height: 1.4; }
+
+        .tips-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px; margin-bottom: 36px;
+        }
+        .tip-card {
+            background: var(--bg-3); border: 1px solid var(--border);
+            border-radius: 14px; padding: 18px;
+            transition: background var(--speed);
+        }
+        .tip-emoji { font-size: 1.4rem; margin-bottom: 10px; display: block; }
+        .tip-text { font-size: 0.83rem; color: var(--text-2); line-height: 1.6; }
+        .tip-text strong { color: var(--text-1); display: block; margin-bottom: 3px; font-size: 0.88rem; }
+
+        /* ── PNEUMONIA CHECK PAGE ── */
+        .check-hero { margin-bottom: 36px; }
+        .check-title { font-family: 'Lora', serif; font-size: 1.85rem; font-weight: 600; color: var(--text-1); margin-bottom: 8px; }
+        .check-sub { font-size: 0.92rem; color: var(--text-2); line-height: 1.65; }
+
+        .card {
+            background: var(--bg-3); border: 1px solid var(--border);
+            border-radius: 20px; padding: 28px; margin-bottom: 16px;
+            box-shadow: var(--card-shadow);
+            transition: background var(--speed), border-color 0.25s;
+        }
+        .card:hover { border-color: var(--border-2); }
+
+        .card-head { display: flex; align-items: center; gap: 13px; margin-bottom: 22px; }
+        .card-ico {
+            width: 40px; height: 40px; border-radius: 11px;
+            background: var(--accent-soft); border: 1px solid var(--border-2);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .card-ico svg { width: 19px; height: 19px; }
+        .card-ttl { font-family: 'Lora', serif; font-size: 1rem; font-weight: 600; color: var(--text-1); }
+        .card-stl { font-size: 0.78rem; color: var(--text-3); margin-top: 2px; }
+
+        .sym-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+        .sym-item { position: relative; }
+        .sym-item input { display: none; }
+        .sym-lbl {
+            display: flex; align-items: center; gap: 11px;
+            padding: 13px 15px; border: 1px solid var(--border);
+            border-radius: 12px; cursor: pointer;
+            background: var(--bg-2); font-size: 0.86rem;
+            font-weight: 500; color: var(--text-2); user-select: none;
+            transition: all 0.18s;
+        }
+        .sym-lbl:hover { border-color: var(--border-2); color: var(--text-1); }
+        .sym-emo { font-size: 1rem; flex-shrink: 0; }
+        .chk {
+            width: 17px; height: 17px; border: 1.5px solid var(--border-2);
+            border-radius: 5px; margin-left: auto;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.18s; flex-shrink: 0;
+        }
+        .chk svg { opacity: 0; transform: scale(0.5); transition: all 0.18s; }
+        input:checked + .sym-lbl { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        input:checked + .sym-lbl .chk { background: var(--accent); border-color: var(--accent); }
+        input:checked + .sym-lbl .chk svg { opacity: 1; transform: scale(1); }
+
+        .upload-zone {
+            border: 2px dashed var(--border-2); border-radius: 16px;
+            padding: 38px 20px; text-align: center; cursor: pointer;
+            background: var(--bg-2); position: relative; overflow: hidden;
+            transition: all 0.22s;
+        }
+        .upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: var(--accent-soft); }
+        .upload-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+        .up-ico {
+            width: 48px; height: 48px; background: var(--bg-3);
+            border: 1px solid var(--border-2); border-radius: 13px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 14px; transition: all 0.22s;
+        }
+        .upload-zone:hover .up-ico { background: var(--accent); border-color: var(--accent); }
+        .upload-zone:hover .up-ico svg { stroke: white; }
+        .up-ttl { font-weight: 700; font-size: 0.95rem; color: var(--text-1); margin-bottom: 5px; }
+        .up-hint { font-size: 0.78rem; color: var(--text-3); }
+        .up-hint strong { color: var(--accent); }
+        .file-info {
+            display: none; align-items: center; gap: 8px;
+            background: var(--accent-soft); border: 1px solid var(--border-2);
+            border-radius: 10px; padding: 9px 14px;
+            margin-top: 12px; font-size: 0.82rem;
+            color: var(--accent); font-weight: 600;
+        }
+        .file-info.show { display: flex; }
+
+        .submit-row { display: flex; align-items: center; gap: 12px; margin-top: 24px; }
+        .btn-run {
+            flex: 1; background: var(--accent); border: none;
+            border-radius: 13px; padding: 15px 28px; color: white;
+            font-family: 'Nunito', sans-serif; font-weight: 700;
+            font-size: 0.92rem; cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 18px rgba(96,165,250,0.25);
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-run:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(96,165,250,0.38); }
+        .btn-run:active { transform: translateY(0); }
+        .btn-clr {
+            background: none; border: 1px solid var(--border-2);
+            border-radius: 13px; padding: 15px 18px;
+            color: var(--text-2); font-size: 0.85rem;
+            font-weight: 600; cursor: pointer; transition: all 0.18s;
+        }
+        .btn-clr:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+        .spin {
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white; border-radius: 50%;
+            animation: rot 0.65s linear infinite; display: none;
+        }
+        @keyframes rot { to { transform: rotate(360deg); } }
+        .btn-run.loading .spin { display: block; }
+        .btn-run.loading .btn-lbl { display: none; }
+
+        /* Result */
+        .result-wrap { margin-top: 28px; }
+        .result-card {
+            background: var(--bg-3); border: 1px solid var(--border);
+            border-radius: 20px; overflow: hidden;
+            box-shadow: var(--card-shadow); transition: background var(--speed);
+        }
+        .result-top {
+            padding: 18px 28px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 10px;
+            background: linear-gradient(90deg, var(--accent-soft), transparent);
+        }
+        .result-top h3 { font-family: 'Lora', serif; font-size: 0.98rem; font-weight: 600; color: var(--text-1); }
+        .done-pill {
+            margin-left: auto; display: flex; align-items: center; gap: 5px;
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+            padding: 3px 11px; border-radius: 50px;
+            background: rgba(74,222,128,0.1); color: var(--success);
+            border: 1px solid rgba(74,222,128,0.25);
+        }
+        .result-body { padding: 26px 28px; }
+        .res-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .res-metric { background: var(--bg-2); border: 1px solid var(--border); border-radius: 14px; padding: 17px 18px; }
+        .res-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-3); margin-bottom: 7px; }
+        .res-val { font-family: 'Lora', serif; font-size: 1.3rem; font-weight: 600; color: var(--text-1); }
+        .res-val.accent { color: var(--accent); }
+        .res-final {
+            background: var(--accent-soft); border: 1px solid var(--border-2);
+            border-radius: 14px; padding: 16px 20px;
+            display: flex; align-items: center; gap: 13px; margin-bottom: 22px;
+        }
+        .res-final-ico {
+            width: 38px; height: 38px; background: var(--accent);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .res-final-lbl { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-3); margin-bottom: 3px; }
+        .res-final-val { font-family: 'Lora', serif; font-weight: 600; font-size: 0.98rem; color: var(--accent); }
+        .res-imgs { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 480px; }
+        .res-img-box { border-radius: 13px; overflow: hidden; border: 1px solid var(--border); background: var(--bg-2); }
+        .res-img-lbl { padding: 9px 13px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-3); border-bottom: 1px solid var(--border); }
+        .res-img-box img { width: 100%; display: block; }
+
+        .disclaimer {
+            display: flex; align-items: flex-start; gap: 11px;
+            background: rgba(251,113,133,0.07); border: 1px solid rgba(251,113,133,0.2);
+            border-radius: 13px; padding: 15px 18px; margin-top: 16px;
+            font-size: 0.79rem; color: var(--text-2); line-height: 1.6;
+        }
+        .disclaimer svg { flex-shrink: 0; color: var(--danger); margin-top: 1px; }
+        .disclaimer strong { color: var(--danger); }
+
+        /* ── LOGIN MODAL ── */
+        .modal-wrap {
+            position: fixed; inset: 0; z-index: 500;
+            display: flex; align-items: center; justify-content: center;
+            padding: 24px; pointer-events: none; opacity: 0;
+            transition: opacity 0.28s;
+        }
+        .modal-wrap.show { opacity: 1; pointer-events: all; }
+
+        .modal-backdrop { position: absolute; inset: 0; }
+
+        .modal {
+            position: relative; z-index: 1;
+            background: var(--bg-3); border: 1px solid var(--border-2);
+            border-radius: 22px; width: 100%; max-width: 400px;
+            padding: 36px 32px;
+            box-shadow: 0 12px 60px rgba(0,0,0,0.4);
+            transform: translateY(20px) scale(0.97);
+            transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+        }
+        .modal-wrap.show .modal { transform: translateY(0) scale(1); }
+
+        .modal-close {
+            position: absolute; top: 16px; right: 16px;
+            background: none; border: none; color: var(--text-3);
+            cursor: pointer; padding: 6px; border-radius: 8px;
+            display: flex; transition: color 0.2s;
+        }
+        .modal-close:hover { color: var(--text-1); }
+
+        .modal-icon {
+            width: 52px; height: 52px; background: var(--accent-soft);
+            border: 1px solid var(--border-2); border-radius: 15px;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 20px;
+        }
+        .modal h2 { font-family: 'Lora', serif; font-size: 1.5rem; font-weight: 600; color: var(--text-1); margin-bottom: 6px; }
+        .modal-sub { font-size: 0.85rem; color: var(--text-2); margin-bottom: 28px; line-height: 1.5; }
+
+        .field { margin-bottom: 16px; }
+        .field label { display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-2); margin-bottom: 7px; }
+        .field input {
+            width: 100%; background: var(--bg-2);
+            border: 1px solid var(--border-2); border-radius: 11px;
+            padding: 12px 15px; font-family: 'Nunito', sans-serif;
+            font-size: 0.9rem; color: var(--text-1); outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+        .field input::placeholder { color: var(--text-3); }
+
+        .modal-opts { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+        .modal-opts label { display: flex; align-items: center; gap: 7px; font-size: 0.8rem; color: var(--text-2); cursor: pointer; }
+        .modal-opts input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; }
+        .modal-forgot { font-size: 0.8rem; color: var(--accent); cursor: pointer; font-weight: 600; }
+        .modal-forgot:hover { text-decoration: underline; }
+
+        .btn-login-modal {
+            width: 100%; background: var(--accent); border: none;
+            border-radius: 12px; padding: 14px; color: white;
+            font-family: 'Nunito', sans-serif; font-weight: 700;
+            font-size: 0.92rem; cursor: pointer;
+            transition: all 0.2s; margin-bottom: 18px;
+        }
+        .btn-login-modal:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        .modal-divider {
+            display: flex; align-items: center; gap: 12px;
+            margin-bottom: 16px; font-size: 0.76rem; color: var(--text-3);
+        }
+        .modal-divider::before, .modal-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        .btn-google {
+            width: 100%; background: none; border: 1px solid var(--border-2);
+            border-radius: 12px; padding: 12px; color: var(--text-1);
+            font-family: 'Nunito', sans-serif; font-weight: 600;
+            font-size: 0.88rem; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: all 0.18s; margin-bottom: 20px;
+        }
+        .btn-google:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+        .modal-register { text-align: center; font-size: 0.82rem; color: var(--text-2); }
+        .modal-register a { color: var(--accent); font-weight: 600; cursor: pointer; text-decoration: none; }
+        .modal-register a:hover { text-decoration: underline; }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 580px) {
+            .main { padding: 78px 16px 48px; }
+            .about-grid, .symptom-list, .stat-strip, .tips-grid { grid-template-columns: 1fr; }
+            .sym-grid, .res-grid { grid-template-columns: 1fr; }
+            .topbar { padding: 0 16px; }
+            .modal { padding: 28px 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sb-trigger" id="sbTrigger"></div>
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+        <div class="sb-logo-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9V8h2v8zm4 0h-2V8h2v8z"/></svg>
+        </div>
+        <span class="sb-logo-text">Pneumo<span>Scan</span></span>
+        <button class="sb-close" id="sbClose">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+    </div>
+    <nav class="sb-nav">
+        <div class="sb-sec">Navigation</div>
+        <a class="nav-link active" data-page="home" onclick="navigate('home')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home
+        </a>
+        <a class="nav-link" data-page="check" onclick="navigate('check')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            Pneumonia Check
+            <span class="nav-badge">AI</span>
+        </a>
+        <a class="nav-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Past Reports
+        </a>
+
+        <div class="sb-sec">Account</div>
+        <a class="nav-link" onclick="openLogin()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Log In
+        </a>
+        <a class="nav-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            Register
+        </a>
+
+        <div class="sb-sec">Help</div>
+        <a class="nav-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            About Pneumonia
+        </a>
+        <a class="nav-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Documentation
+        </a>
+    </nav>
+    <div class="sb-foot">
+        <a class="nav-link">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            Settings
+        </a>
+    </div>
+</aside>
+
+<header class="topbar">
+    <button class="menu-btn" id="menuBtn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+    </button>
+    <span class="topbar-logo">Pneumo<span>Scan</span></span>
+    <div class="topbar-spacer"></div>
+    <div class="online-pill"><span class="online-dot"></span>AI Online</div>
+    <div class="theme-row" style="margin-left:14px;">
+        <span class="theme-lbl" id="themeLbl">Dark</span>
+        <div class="tog" id="tog"><div class="tog-thumb"></div></div>
+    </div>
+    <button class="btn-login-top" onclick="openLogin()" style="margin-left:14px;">Log In</button>
+</header>
+
+<main class="main">
+
+    <div class="page active" id="page-home">
+        <div class="about-hero">
+            <div class="about-tag">Health Intelligence</div>
+            <h1 class="about-title">Understanding<br><em>Pneumonia</em></h1>
+            <p class="about-intro">Pneumonia is a lung infection that inflames the air sacs, causing them to fill with fluid or pus. It ranges from mild to life-threatening and affects millions globally each year.</p>
+            <button class="btn-cta" onclick="navigate('check')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                Check for Pneumonia
+            </button>
+        </div>
+
+        <div class="about-grid">
+            <div class="info-card">
+                <span class="info-icon">🫁</span>
+                <div class="info-title">What is Pneumonia?</div>
+                <div class="info-text">Pneumonia is an infection of one or both lungs caused by bacteria, viruses, or fungi. The lungs' tiny air sacs become inflamed and may fill with fluid, making breathing difficult.</div>
+            </div>
+            <div class="info-card">
+                <span class="info-icon">🦠</span>
+                <div class="info-title">Common Causes</div>
+                <div class="info-text">The most common cause is <em>Streptococcus pneumoniae</em> (bacteria). Viral causes include influenza, RSV, and COVID-19. Fungal pneumonia is more common in immunocompromised individuals.</div>
+            </div>
+            <div class="info-card">
+                <span class="info-icon">⚠️</span>
+                <div class="info-title">Who is at Risk?</div>
+                <div class="info-text">Children under 5, adults over 65, smokers, and people with chronic conditions like asthma, diabetes, or heart disease face higher risk of severe pneumonia.</div>
+            </div>
+        </div>
+
+        <div class="section-title">Global Impact</div>
+        <div class="section-sub">Pneumonia remains one of the leading infectious causes of death worldwide, particularly among young children.</div>
+        <div class="stat-strip">
+            <div class="stat-box"><div class="stat-num">2.5M</div><div class="stat-lbl">Deaths per year worldwide</div></div>
+            <div class="stat-box"><div class="stat-num">150M</div><div class="stat-lbl">Children affected annually</div></div>
+            <div class="stat-box"><div class="stat-num">14%</div><div class="stat-lbl">Of all child deaths under age 5</div></div>
+        </div>
+
+        <div class="section-title">Common Symptoms</div>
+        <div class="section-sub">Symptoms can appear suddenly or develop gradually. Seek medical attention if symptoms are severe or worsening.</div>
+        <div class="symptom-list">
+            <div class="symptom-row"><span>🌡️</span> High fever with chills</div>
+            <div class="symptom-row"><span>🫁</span> Persistent or worsening cough</div>
+            <div class="symptom-row"><span>💨</span> Shortness of breath</div>
+            <div class="symptom-row"><span>❤️</span> Sharp chest pain when breathing</div>
+            <div class="symptom-row"><span>😔</span> Fatigue and weakness</div>
+            <div class="symptom-row"><span>🤢</span> Nausea, vomiting, or diarrhea</div>
+            <div class="symptom-row"><span>🧠</span> Confusion (especially in elderly)</div>
+            <div class="symptom-row"><span>💧</span> Excessive sweating</div>
+        </div>
+
+        <div class="section-title">Prevention</div>
+        <div class="section-sub">Many cases of pneumonia can be prevented through vaccination, good hygiene, and a healthy lifestyle.</div>
+        <div class="tips-grid">
+            <div class="tip-card"><span class="tip-emoji">💉</span><div class="tip-text"><strong>Get Vaccinated</strong>Pneumococcal and flu vaccines significantly reduce your risk of developing pneumonia.</div></div>
+            <div class="tip-card"><span class="tip-emoji">🧼</span><div class="tip-text"><strong>Wash Your Hands</strong>Regular handwashing with soap and water prevents the spread of viruses and bacteria.</div></div>
+            <div class="tip-card"><span class="tip-emoji">🚭</span><div class="tip-text"><strong>Quit Smoking</strong>Smoking damages the lungs' natural defenses, making you more susceptible to infections.</div></div>
+            <div class="tip-card"><span class="tip-emoji">😴</span><div class="tip-text"><strong>Rest &amp; Recover</strong>Adequate sleep strengthens immunity. Rest when you feel sick — don't push through illness.</div></div>
+        </div>
+
+        <div class="info-card" style="text-align:center;padding:36px;margin-bottom:0;">
+            <span class="info-icon">🔬</span>
+            <div class="info-title" style="font-size:1.2rem;margin-bottom:10px;">Think you might have Pneumonia?</div>
+            <div class="info-text" style="max-width:420px;margin:0 auto 22px;">Use our AI-powered chest X-ray analysis for an instant preliminary assessment. Always follow up with a qualified healthcare provider.</div>
+            <button class="btn-cta" onclick="navigate('check')">Start Pneumonia Check →</button>
+        </div>
+    </div>
+
+    <div class="page" id="page-check">
+        <div class="check-hero">
+            <h1 class="check-title">AI Pneumonia Detection</h1>
+            <p class="check-sub">Upload a chest X-ray and select any present symptoms. Our deep learning model will analyze the scan and provide an instant assessment with regional visual analysis.</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" id="analysisForm">
+            <div class="card">
+                <div class="card-head">
+                    <div class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <div class="card-ttl">Symptom Assessment</div>
+                        <div class="card-stl">Select all symptoms currently experienced</div>
+                    </div>
+                </div>
+                <div class="sym-grid">
+                    <div class="sym-item"><input type="checkbox" name="fever" id="s1"><label for="s1" class="sym-lbl"><span class="sym-emo">🌡️</span> Fever <span class="chk"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="1.5,6 4.5,9 10.5,3"/></svg></span></label></div>
+                    <div class="sym-item"><input type="checkbox" name="cough" id="s2"><label for="s2" class="sym-lbl"><span class="sym-emo">🫁</span> Cough <span class="chk"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="1.5,6 4.5,9 10.5,3"/></svg></span></label></div>
+                    <div class="sym-item"><input type="checkbox" name="breathlessness" id="s3"><label for="s3" class="sym-lbl"><span class="sym-emo">💨</span> Breathlessness <span class="chk"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="1.5,6 4.5,9 10.5,3"/></svg></span></label></div>
+                    <div class="sym-item"><input type="checkbox" name="chest_pain" id="s4"><label for="s4" class="sym-lbl"><span class="sym-emo">❤️</span> Chest Pain <span class="chk"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="1.5,6 4.5,9 10.5,3"/></svg></span></label></div>
+                    <div class="sym-item" style="grid-column:1/-1"><input type="checkbox" name="fatigue" id="s5"><label for="s5" class="sym-lbl"><span class="sym-emo">😔</span> Fatigue / Weakness <span class="chk"><svg width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><polyline points="1.5,6 4.5,9 10.5,3"/></svg></span></label></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-head">
+                    <div class="card-ico">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    </div>
+                    <div>
+                        <div class="card-ttl">Chest X-Ray Upload</div>
+                        <div class="card-stl">PNG, JPG or DICOM · Max 20 MB</div>
+                    </div>
+                </div>
+                <div class="upload-zone" id="uploadZone">
+                    <input type="file" name="image" id="fileInput" accept="image/*" required>
+                    <div class="up-ico">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round">
+                            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/>
+                            <path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/>
+                        </svg>
+                    </div>
+                    <div class="up-ttl">Drop your X-ray here</div>
+                    <div class="up-hint">or <strong>click to browse</strong> · PNG, JPG, DICOM</div>
+                </div>
+                <div class="file-info" id="fileInfo">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    <span id="fileInfoTxt">File selected</span>
+                </div>
+            </div>
+
+            <div class="submit-row">
+                <button type="reset" class="btn-clr" id="resetBtn">Clear</button>
+                <button type="submit" class="btn-run" id="runBtn">
+                    <div class="spin"></div>
+                    <span class="btn-lbl">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" style="vertical-align:middle;margin-right:5px;margin-top:-2px"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+                        Run Analysis
+                    </span>
+                </button>
+            </div>
+        </form>
+
+        {% if prediction %}
+        <div class="result-wrap">
+            <div class="result-card">
+                <div class="result-top">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <h3>Analysis Results</h3>
+                    <div class="done-pill"><span style="width:5px;height:5px;background:var(--success);border-radius:50%;display:inline-block;"></span> Complete</div>
+                </div>
+                <div class="result-body">
+                    <div class="res-grid">
+                        <div class="res-metric"><div class="res-lbl">Prediction</div><div class="res-val accent">{{ prediction }}</div></div>
+                        <div class="res-metric"><div class="res-lbl">Confidence</div><div class="res-val">{{ confidence }}</div></div>
+                        <div class="res-metric"><div class="res-lbl">Symptom Risk</div><div class="res-val">{{ symptom_result }}</div></div>
+                        <div class="res-metric"><div class="res-lbl">Combined Score</div><div class="res-val accent">—</div></div>
+                    </div>
+                    <div class="res-final">
+                        <div class="res-final-ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                        <div><div class="res-final-lbl">Final Assessment</div><div class="res-final-val">{{ final }}</div></div>
+                    </div>
+                    <div class="res-imgs">
+                        <div class="res-img-box"><div class="res-img-lbl">📷 Uploaded X-Ray</div><img src="{{ image }}" alt="Uploaded X-Ray"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="disclaimer">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div><strong>Medical Disclaimer:</strong> This tool is for informational and research purposes only. It is not a substitute for professional medical diagnosis or treatment. Always consult a qualified healthcare provider.</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+</main>
+
+<div class="modal-wrap" id="loginModal">
+    <div class="modal-backdrop" onclick="closeLogin()"></div>
+    <div class="modal">
+        <button class="modal-close" onclick="closeLogin()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <div class="modal-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <h2>Welcome back</h2>
+        <p class="modal-sub">Sign in to access your reports and analysis history.</p>
+        <div class="field">
+            <label for="loginEmail">Email address</label>
+            <input type="email" id="loginEmail" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="field">
+            <label for="loginPass">Password</label>
+            <input type="password" id="loginPass" placeholder="Enter your password" autocomplete="current-password">
+        </div>
+        <div class="modal-opts">
+            <label><input type="checkbox"> Remember me</label>
+            <span class="modal-forgot">Forgot password?</span>
+        </div>
+        <button class="btn-login-modal" onclick="closeLogin()">Sign In</button>
+        <div class="modal-divider">or continue with</div>
+        <button class="btn-google" onclick="closeLogin()">
+            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+            Continue with Google
+        </button>
+        <div class="modal-register">Don't have an account? <a onclick="closeLogin()">Sign up for free</a></div>
+    </div>
+</div>
+
+<script>
+    /* ── Sidebar ── */
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    const menuBtn = document.getElementById('menuBtn');
+    const sbClose = document.getElementById('sbClose');
+    const sbTrigger = document.getElementById('sbTrigger');
+    let sidebarOpen = false, loginOpen = false;
+
+    function openSidebar() {
+        sidebar.classList.add('open');
+        overlay.classList.add('show');
+        document.body.style.overflow = 'hidden';
+        sidebarOpen = true;
+    }
+    function closeSidebar() {
+        sidebar.classList.remove('open');
+        if (!loginOpen) overlay.classList.remove('show');
+        document.body.style.overflow = '';
+        sidebarOpen = false;
+    }
+
+    menuBtn.addEventListener('click', openSidebar);
+    sbClose.addEventListener('click', closeSidebar);
+    sbTrigger.addEventListener('mouseenter', openSidebar);
+    overlay.addEventListener('click', () => { closeSidebar(); closeLogin(); });
+
+    /* ── Navigation ── */
+    function navigate(page) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-' + page).classList.add('active');
+        document.querySelectorAll('.nav-link[data-page]').forEach(l => {
+            l.classList.toggle('active', l.dataset.page === page);
+        });
+        closeSidebar();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ── Theme ── */
+    const tog = document.getElementById('tog');
+    const lbl = document.getElementById('themeLbl');
+    let dark = true;
+    tog.addEventListener('click', () => {
+        dark = !dark;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        lbl.textContent = dark ? 'Dark' : 'Light';
+        tog.classList.toggle('on', !dark);
+    });
+
+    /* ── Login Modal ── */
+    const loginModal = document.getElementById('loginModal');
+    function openLogin() {
+        closeSidebar();
+        loginModal.classList.add('show');
+        overlay.classList.add('show');
+        document.body.style.overflow = 'hidden';
+        loginOpen = true;
+    }
+    function closeLogin() {
+        loginModal.classList.remove('show');
+        if (!sidebarOpen) overlay.classList.remove('show');
+        document.body.style.overflow = '';
+        loginOpen = false;
+    }
+
+    /* ── File input ── */
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const fileInfoTxt = document.getElementById('fileInfoTxt');
+    const uploadZone = document.getElementById('uploadZone');
+
+    if (fileInput) {
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                const f = fileInput.files[0];
+                fileInfoTxt.textContent = f.name + '  ·  ' + (f.size/1024/1024).toFixed(2) + ' MB';
+                fileInfo.classList.add('show');
+            } else {
+                fileInfo.classList.remove('show');
+            }
+        });
+        uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+        uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag'); });
+    }
+
+    const resetBtn = document.getElementById('resetBtn');
+    if (resetBtn) resetBtn.addEventListener('click', () => fileInfo && fileInfo.classList.remove('show'));
+
+    const form = document.getElementById('analysisForm');
+    if (form) {
+        form.addEventListener('submit', () => {
+            const btn = document.getElementById('runBtn');
+            btn.classList.add('loading');
+            btn.disabled = true;
+        });
+    }
+
+    /* If Jinja returned results, jump to check tab */
+    {% if prediction %}
+    navigate('check');
+    {% endif %}
+</script>
+</body>
+</html>
